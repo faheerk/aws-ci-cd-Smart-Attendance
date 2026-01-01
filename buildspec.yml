@@ -1,0 +1,14 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      dotnet: 8.0 # Use the version your app is built on (6.0, 7.0, or 8.0)
+  build:
+    commands:
+      - echo Build started on `date`
+      - dotnet publish -c Release -o output
+artifacts:
+  files:
+    - '**/*'
+  base-directory: 'output/wwwroot' # This grabs only the web-ready files

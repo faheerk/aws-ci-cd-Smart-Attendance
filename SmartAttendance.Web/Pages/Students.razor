@@ -1,0 +1,55 @@
+﻿@page "/students"
+@inject HttpClient Http
+
+<h3>🎓 Student List</h3>
+
+@if (students == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Roll No</th>
+                <th>Class</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in students)
+            {
+                <tr>
+                    <td>@student.FullName</td>
+                    <td>@student.RollNumber</td>
+                    <td>@student.ClassSection</td>
+                    <td>@(student.IsActive ? "✅ Active" : "❌ Inactive")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    
+}
+
+@code {
+    private Student[]? students;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Calls GET /api/students
+        students = await Http.GetFromJsonAsync<Student[]>("api/students");
+    }
+
+    // We need a mini-model here to match the data
+    public class Student
+    {
+        public string Id { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public string RollNumber { get; set; } = "";
+        public string ClassSection { get; set; } = "";
+        public bool IsActive { get; set; }
+    }
+}

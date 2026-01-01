@@ -1,0 +1,48 @@
+trigger:
+- main
+
+pool:
+  name: Default # This uses your laptop agent
+
+variables:
+  buildConfiguration: 'Release'
+  # PATH to your Blazor Project (Check this matches your folder name exactly!)
+  projectPath: 'SmartAttendance.Web/SmartAttendance.Web.csproj' 
+  # NAME of the Azure App you just created in Phase 1
+  webAppName: 'faheer-attendance-web' 
+
+steps:
+
+
+# 1. Restore Dependencies
+- task: DotNetCoreCLI@2
+  displayName: 'Restore Packages'
+  inputs:
+    command: 'restore'
+    projects: '$(projectPath)'
+
+# 2. Build the Website
+- task: DotNetCoreCLI@2
+  displayName: 'Build Website'
+  inputs:
+    command: 'build'
+    projects: '$(projectPath)'
+    arguments: '--configuration $(buildConfiguration)'
+
+# 3. Publish (Zips the website files)
+- task: DotNetCoreCLI@2
+  displayName: 'Publish Website'
+  inputs:
+    command: 'publish'
+    projects: '$(projectPath)'
+    arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)'
+
+# 4. Deploy to Azure
+- task: AzureRmWebAppDeployment@5
+  inputs:
+    ConnectionType: 'AzureRM'
+    azureSubscription: 'Azure for Students(409e7aa6-d64e-4c75-aac9-e3a6dd4a89f0)'
+    appType: 'webApp'
+    WebAppName: 'faheer-attendance-web'
+    # 👇 THIS IS THE FIX (Point to the correct folder)
+    Package: '$(Build.ArtifactStagingDirectory)/**/*.zip'

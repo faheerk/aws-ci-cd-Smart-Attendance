@@ -1,0 +1,58 @@
+trigger:
+- main # or main, depending on your branch name
+
+pool:
+  name: 'Default' # Runs on your laptop
+
+variables:
+  buildConfiguration: 'Release'
+  # 👇 1. LOCK IT DOWN TO THE API PROJECT ONLY
+  projectPath: 'SmartAttendance.API/SmartAttendance.API.csproj'
+
+steps:
+# (Optional: I removed the "Use .NET 8" download step to prevent Internet Errors. 
+# Your laptop already has .NET 8, so we don't need it.)
+
+# 2. Restore Dependencies (Only for API)
+- task: DotNetCoreCLI@2
+  displayName: 'Restore packages'
+  inputs:
+    command: 'restore'
+    projects: '$(projectPath)'
+
+# 3. Build the Project (Only API)
+- task: DotNetCoreCLI@2
+  displayName: 'Build project'
+  inputs:
+    command: 'build'
+    projects: '$(projectPath)'
+    arguments: '--configuration $(buildConfiguration) --no-restore'
+
+# 4. Run Unit Tests (Keep this! It's good)
+- task: DotNetCoreCLI@2
+  displayName: 'Run Unit Tests'
+  inputs:
+    command: 'test'
+    projects: '**/*Tests/*.csproj'
+    arguments: '--configuration $(buildConfiguration) --no-build'
+
+# 5. Create the Zip File (CRITICAL FIX)
+- task: DotNetCoreCLI@2
+  displayName: 'Publish API Only'
+  inputs:
+    command: 'publish'
+    # 👇 We force it to publish ONLY the API project, not "Any Web Project"
+    projects: '$(projectPath)' 
+    publishWebProjects: false 
+    arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)'
+    zipAfterPublish: true
+
+# 6. Deploy to Azure (API Server)
+- task: AzureRmWebAppDeployment@4
+  displayName: 'Deploy to Azure App Service'
+  inputs:
+    ConnectionType: 'AzureRM'
+    azureSubscription: 'Azure for Students(409e7aa6-d64e-4c75-aac9-e3a6dd4a89f0)'
+    appType: 'webApp'
+    WebAppName: 'attendance-api-Faheer'
+    package: '$(Build.ArtifactStagingDirectory)/**/*.zip'
